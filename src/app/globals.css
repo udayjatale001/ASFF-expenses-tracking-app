@@ -11,9 +11,9 @@
     --card-foreground: 210 40% 10%;
     --popover: 0 0% 100%;
     --popover-foreground: 210 40% 10%;
-    --primary: 210 50% 40%; /* #336699 approx */
+    --primary: 210 50% 40%; /* #336699 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 180 70% 50%; /* #26D9D9 approx */
+    --secondary: 180 70% 50%; /* #26D9D9 */
     --secondary-foreground: 210 40% 10%;
     --muted: 210 20% 88%;
     --muted-foreground: 210 15% 45%;
@@ -50,5 +50,47 @@
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
+  }
+}
+
+@layer utilities {
+  .no-print {
+    @media print {
+      display: none !important;
+    }
+  }
+
+  .print-only {
+    display: none;
+    @media print {
+      display: block !important;
+    }
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 1cm;
+  }
+  
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  /* Hide navigation elements from AppShell */
+  header, aside, .sidebar-trigger, .no-print {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
   }
 }
