@@ -10,36 +10,36 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Users, HandCoins, Calendar, Info, Trash2, ShieldCheck } from 'lucide-react';
+import { Users, HandCoins, ShieldCheck, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 
 function MembersContent() {
-  const { allocations, addAllocation, deleteAllocation, memberSummaries, totalAllocated } = useFinance();
+  const { allocations, addAllocation, deleteAllocation, memberSummaries, totalDistributedByGM } = useFinance();
   const { toast } = useToast();
   
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
-  const [memberId, setMemberId] = useState<MemberId | ''>('');
+  const [memberId, setMemberId] = useState<Exclude<MemberId, 'GM'> | ''>('');
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!amount || !description || !memberId) return;
+    if (!amount || !memberId) return;
 
     addAllocation({
       amount: parseFloat(amount),
       description,
       date,
-      memberId: memberId as MemberId
+      memberId: memberId as Exclude<MemberId, 'GM'>
     });
 
     setAmount('');
     setDescription('');
     setMemberId('');
     toast({
-      title: "Funds Allocated",
-      description: `Distributed ₹${amount} to ${memberId}.`,
+      title: "Funds Distributed",
+      description: `GM allocated ₹${amount} to ${memberId}.`,
     });
   };
 
@@ -54,23 +54,22 @@ function MembersContent() {
                 <HandCoins className="w-5 h-5" />
               </div>
               <div>
-                <CardTitle className="text-xl font-headline font-bold">Distribute Funds</CardTitle>
-                <CardDescription>Allocate chamber money to individuals.</CardDescription>
+                <CardTitle className="text-xl font-headline font-bold">GM Distribution</CardTitle>
+                <CardDescription>GM gives funds to team members.</CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent className="p-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label>Member</Label>
-                <Select value={memberId} onValueChange={(val) => setMemberId(val as MemberId)}>
+                <Label>Recipient Member</Label>
+                <Select value={memberId} onValueChange={(val) => setMemberId(val as Exclude<MemberId, 'GM'>)}>
                   <SelectTrigger className="py-6">
                     <SelectValue placeholder="Select Member" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="GKT">GKT</SelectItem>
                     <SelectItem value="SYT">SYT</SelectItem>
-                    <SelectItem value="GM">GM</SelectItem>
                     <SelectItem value="YKT">YKT</SelectItem>
                   </SelectContent>
                 </Select>
@@ -86,11 +85,11 @@ function MembersContent() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Notes</Label>
-                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Reason for allocation" required />
+                <Label>Allocation Notes</Label>
+                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="e.g. Fuel budget for week" />
               </div>
               <Button type="submit" className="w-full bg-secondary hover:bg-secondary/90 text-primary font-bold py-6 rounded-xl transition-all">
-                Allocate Money
+                Distribute Funds
               </Button>
             </form>
           </CardContent>
@@ -100,12 +99,12 @@ function MembersContent() {
         <Card className="lg:col-span-2 shadow-xl border-none">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-xl font-headline font-bold">Allocation History</CardTitle>
-              <CardDescription>Money distributed to members.</CardDescription>
+              <CardTitle className="text-xl font-headline font-bold">Distribution History</CardTitle>
+              <CardDescription>Funds moved from GM to others.</CardDescription>
             </div>
             <div className="text-right">
               <span className="text-xs text-muted-foreground uppercase tracking-widest block font-bold">Total Distributed</span>
-              <span className="text-xl font-bold text-primary">₹{totalAllocated.toLocaleString()}</span>
+              <span className="text-xl font-bold text-primary">₹{totalDistributedByGM.toLocaleString()}</span>
             </div>
           </CardHeader>
           <CardContent>
@@ -114,8 +113,8 @@ function MembersContent() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>
-                    <TableHead>Member</TableHead>
-                    <TableHead>Description</TableHead>
+                    <TableHead>To Member</TableHead>
+                    <TableHead>Notes</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
                     <TableHead></TableHead>
                   </TableRow>
@@ -151,25 +150,25 @@ function MembersContent() {
       {/* Member Profile Summaries Grid */}
       <h3 className="text-2xl font-headline font-bold text-primary flex items-center gap-3">
         <Users className="w-6 h-6 text-secondary" />
-        Member Accounts Overview
+        Member Account Status
       </h3>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {memberSummaries.map((summary) => (
-          <Card key={summary.id} className="border-none shadow-lg group hover:-translate-y-1 transition-transform duration-300 bg-white">
+          <Card key={summary.id} className={`border-none shadow-lg group hover:-translate-y-1 transition-transform duration-300 ${summary.id === 'GM' ? 'bg-slate-50 border-2 border-primary/20' : 'bg-white'}`}>
             <CardHeader className="pb-2">
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white font-bold shadow-lg shadow-primary/20">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-lg ${summary.id === 'GM' ? 'bg-primary' : 'bg-secondary'}`}>
                     {summary.id}
                   </div>
                   <CardTitle className="text-lg">{summary.name}</CardTitle>
                 </div>
-                <ShieldCheck className="w-5 h-5 text-secondary opacity-0 group-hover:opacity-100 transition-opacity" />
+                {summary.id === 'GM' && <ShieldCheck className="w-5 h-5 text-primary" />}
               </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-4 pt-2">
-                <div className="bg-slate-50 p-3 rounded-xl">
+                <div className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
                   <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest block mb-1">Current Balance</span>
                   <p className={`text-2xl font-headline font-bold ${summary.balance < 0 ? 'text-destructive' : 'text-green-600'}`}>
                     ₹{summary.balance.toLocaleString()}
@@ -177,7 +176,7 @@ function MembersContent() {
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div className="flex flex-col">
-                    <span className="text-muted-foreground uppercase font-bold tracking-tighter">Received</span>
+                    <span className="text-muted-foreground uppercase font-bold tracking-tighter">{summary.id === 'GM' ? 'Kept' : 'Received'}</span>
                     <span className="text-blue-600 font-bold">₹{summary.allocated.toLocaleString()}</span>
                   </div>
                   <div className="flex flex-col border-l pl-2">

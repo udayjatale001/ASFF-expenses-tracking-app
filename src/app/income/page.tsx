@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PlusCircle, Wallet, Calendar, FileText, IndianRupee, Trash2 } from 'lucide-react';
+import { PlusCircle, Wallet, Calendar, FileText, IndianRupee, Trash2, UserCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 
@@ -18,26 +18,29 @@ function IncomeContent() {
   const { incomes, addIncome, deleteIncome, totalIncome } = useFinance();
   const { toast } = useToast();
   const [amount, setAmount] = useState('');
+  const [traderName, setTraderName] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!amount || !description) return;
+    if (!amount || !traderName) return;
 
     addIncome({
       amount: parseFloat(amount),
+      traderName,
       description,
       date
     });
 
     setAmount('');
+    setTraderName('');
     setDescription('');
     setDate(format(new Date(), 'yyyy-MM-dd'));
 
     toast({
-      title: "Income Recorded",
-      description: `Successfully added ₹${amount} to chamber funds.`,
+      title: "Collection Recorded",
+      description: `₹${amount} received from ${traderName} by GM.`,
     });
   };
 
@@ -51,8 +54,8 @@ function IncomeContent() {
               <PlusCircle className="w-5 h-5" />
             </div>
             <div>
-              <CardTitle className="text-xl font-headline font-bold">Add New Income</CardTitle>
-              <CardDescription>Record money received from the chamber.</CardDescription>
+              <CardTitle className="text-xl font-headline font-bold">Trader Collection</CardTitle>
+              <CardDescription>GM receives money from Vyapari.</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -72,9 +75,22 @@ function IncomeContent() {
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="trader" className="flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-primary" />
+                Trader (Vyapari) Name
+              </Label>
+              <Input 
+                id="trader" 
+                placeholder="Enter trader name" 
+                value={traderName} 
+                onChange={(e) => setTraderName(e.target.value)} 
+                required 
+              />
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="amount" className="flex items-center gap-2">
                 <IndianRupee className="w-4 h-4 text-primary" />
-                Amount (₹)
+                Amount Received (₹)
               </Label>
               <Input 
                 id="amount" 
@@ -88,18 +104,17 @@ function IncomeContent() {
             <div className="space-y-2">
               <Label htmlFor="description" className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-primary" />
-                Description
+                Additional Notes
               </Label>
               <Textarea 
                 id="description" 
-                placeholder="e.g., Weekly chamber collection" 
+                placeholder="e.g., Advance for banana ripening" 
                 value={description} 
                 onChange={(e) => setDescription(e.target.value)} 
-                required 
               />
             </div>
             <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-6 rounded-xl text-lg transition-all active:scale-95">
-              Save Income Record
+              Confirm Collection (GM)
             </Button>
           </form>
         </CardContent>
@@ -110,11 +125,11 @@ function IncomeContent() {
         <Card className="shadow-xl border-none">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-xl font-headline font-bold">Income History</CardTitle>
-              <CardDescription>Recent money received from the chamber.</CardDescription>
+              <CardTitle className="text-xl font-headline font-bold">Vyapari Collections</CardTitle>
+              <CardDescription>History of funds received by GM from traders.</CardDescription>
             </div>
             <div className="bg-blue-50 px-4 py-2 rounded-xl text-primary font-bold border border-blue-100">
-              Total: ₹{totalIncome.toLocaleString()}
+              Total Collections: ₹{totalIncome.toLocaleString()}
             </div>
           </CardHeader>
           <CardContent>
@@ -123,7 +138,8 @@ function IncomeContent() {
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-[120px]">Date</TableHead>
-                    <TableHead>Description</TableHead>
+                    <TableHead>Trader Name</TableHead>
+                    <TableHead>Notes</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
                     <TableHead className="w-[50px]"></TableHead>
                   </TableRow>
@@ -132,7 +148,8 @@ function IncomeContent() {
                   {incomes.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((income) => (
                     <TableRow key={income.id} className="group transition-colors">
                       <TableCell className="font-medium text-muted-foreground">{income.date}</TableCell>
-                      <TableCell className="font-semibold text-primary">{income.description}</TableCell>
+                      <TableCell className="font-bold text-primary">{income.traderName}</TableCell>
+                      <TableCell className="text-sm italic text-muted-foreground">{income.description}</TableCell>
                       <TableCell className="text-right font-bold text-green-600">₹{income.amount.toLocaleString()}</TableCell>
                       <TableCell>
                         <Button 
@@ -151,7 +168,7 @@ function IncomeContent() {
             ) : (
               <div className="flex flex-col items-center justify-center py-20 text-muted-foreground opacity-50">
                 <Wallet className="w-16 h-16 mb-4" />
-                <p>No income records yet. Add your first entry.</p>
+                <p>No collections recorded yet.</p>
               </div>
             )}
           </CardContent>

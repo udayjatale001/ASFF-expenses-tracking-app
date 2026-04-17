@@ -13,7 +13,8 @@ import {
   Users,
   ArrowUpRight,
   ArrowDownRight,
-  BarChart3
+  BarChart3,
+  HandCoins
 } from 'lucide-react';
 import { 
   ChartContainer, 
@@ -25,7 +26,7 @@ import { Bar, BarChart, CartesianGrid, XAxis, PieChart, Pie, Cell } from 'rechar
 
 const memberChartConfig = {
   allocated: {
-    label: "Allocated",
+    label: "Budget/Share",
     color: "hsl(var(--primary))",
   },
   spent: {
@@ -41,7 +42,7 @@ const categoryChartConfig = {
 } satisfies ChartConfig;
 
 function DashboardContent() {
-  const { totalIncome, totalSpent, totalRemaining, memberSummaries, expenses } = useFinance();
+  const { totalIncome, totalSpent, totalRemaining, totalDistributedByGM, memberSummaries, expenses } = useFinance();
 
   // Prepare data for Spending by Category
   const categoryData = expenses.reduce((acc: any[], curr) => {
@@ -61,34 +62,33 @@ function DashboardContent() {
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <MetricCard 
-          title="Total Income" 
+          title="Trader Collections" 
           amount={totalIncome} 
           icon={Wallet} 
           color="bg-blue-50 text-blue-600"
-          trend="Total received from chamber"
+          trend="Total received by GM"
         />
         <MetricCard 
-          title="Total Expenses" 
+          title="GM Distributions" 
+          amount={totalDistributedByGM} 
+          icon={HandCoins} 
+          color="bg-purple-50 text-purple-600"
+          trend="Given to SYT, GKT, YKT"
+        />
+        <MetricCard 
+          title="Overall Spent" 
           amount={totalSpent} 
           icon={ReceiptIndianRupee} 
           color="bg-red-50 text-red-600"
-          trend="Spent across all members"
+          trend="All member expenses"
           isNegative
         />
         <MetricCard 
-          title="Current Balance" 
+          title="Chamber Balance" 
           amount={totalRemaining} 
           icon={TrendingUp} 
           color="bg-green-50 text-green-600"
-          trend="Remaining chamber funds"
-        />
-        <MetricCard 
-          title="Active Members" 
-          amount={memberSummaries.length} 
-          icon={Users} 
-          color="bg-purple-50 text-purple-600"
-          trend="GKT, SYT, GM, YKT"
-          noCurrency
+          trend="Available in total"
         />
       </div>
 
@@ -98,19 +98,19 @@ function DashboardContent() {
           <CardHeader>
             <CardTitle className="text-xl font-headline font-bold flex items-center gap-2">
               <TrendingDown className="w-5 h-5 text-primary" />
-              Member Spending Comparison
+              Member Spending Analysis
             </CardTitle>
-            <CardDescription>Visualizing how much each member has spent vs their allocation.</CardDescription>
+            <CardDescription>Allocation/Share vs Actual Expenditure per person.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-[350px] w-full">
               <ChartContainer config={memberChartConfig}>
                 <BarChart data={memberSummaries}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 10}} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="allocated" fill="var(--color-allocated)" radius={[4, 4, 0, 0]} name="Allocated" />
-                  <Bar dataKey="spent" fill="var(--color-spent)" radius={[4, 4, 0, 0]} name="Spent" />
+                  <Bar dataKey="allocated" fill="var(--color-allocated)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="spent" fill="var(--color-spent)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ChartContainer>
             </div>
@@ -124,7 +124,7 @@ function DashboardContent() {
               <BarChart3 className="w-5 h-5 text-secondary" />
               Top Categories
             </CardTitle>
-            <CardDescription>Breakdown of all chamber expenses.</CardDescription>
+            <CardDescription>Expense breakdown across chamber.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center">
             {categoryData.length > 0 ? (
@@ -160,7 +160,7 @@ function DashboardContent() {
               </>
             ) : (
               <div className="h-[250px] flex items-center justify-center text-muted-foreground text-sm italic">
-                No expense data available
+                No expense data recorded.
               </div>
             )}
           </CardContent>
@@ -168,14 +168,14 @@ function DashboardContent() {
       </div>
 
       {/* Member Details Cards */}
-      <h3 className="text-2xl font-headline font-bold text-primary mt-12 mb-6">Member Financial Status</h3>
+      <h3 className="text-2xl font-headline font-bold text-primary mt-12 mb-6">Financial Status per Member</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {memberSummaries.map((member) => (
           <Card key={member.id} className="overflow-hidden border-none shadow-lg hover:shadow-xl transition-shadow group">
-            <div className="h-1 w-full bg-secondary opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className={`h-1 w-full opacity-0 group-hover:opacity-100 transition-opacity ${member.id === 'GM' ? 'bg-primary' : 'bg-secondary'}`} />
             <CardHeader className="pb-2">
               <div className="flex justify-between items-start">
-                <div className="bg-primary/10 p-2 rounded-lg text-primary font-bold text-lg w-12 h-12 flex items-center justify-center">
+                <div className={`${member.id === 'GM' ? 'bg-primary text-white' : 'bg-primary/10 text-primary'} p-2 rounded-lg font-bold text-lg w-12 h-12 flex items-center justify-center`}>
                   {member.id}
                 </div>
                 <div className="text-right">
@@ -190,7 +190,7 @@ function DashboardContent() {
             <CardContent>
               <div className="space-y-4">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Received</span>
+                  <span className="text-muted-foreground">{member.id === 'GM' ? 'Kept Portion' : 'Received'}</span>
                   <span className="font-semibold text-blue-600">₹{member.allocated.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-sm">
@@ -205,7 +205,7 @@ function DashboardContent() {
                     />
                   </div>
                   <p className="text-[10px] mt-1 text-right text-muted-foreground">
-                    {Math.round((member.spent / (member.allocated || 1)) * 100)}% of budget used
+                    {Math.round((member.spent / (member.allocated || 1)) * 100)}% of share used
                   </p>
                 </div>
               </div>
@@ -217,7 +217,7 @@ function DashboardContent() {
   );
 }
 
-function MetricCard({ title, amount, icon: Icon, color, trend, noCurrency = false, isNegative = false }: any) {
+function MetricCard({ title, amount, icon: Icon, color, trend, isNegative = false }: any) {
   return (
     <Card className="border-none shadow-lg overflow-hidden relative group">
       <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform">
@@ -234,7 +234,7 @@ function MetricCard({ title, amount, icon: Icon, color, trend, noCurrency = fals
       <CardContent className="relative">
         <div className="flex flex-col">
           <span className="text-3xl font-headline font-bold text-primary">
-            {!noCurrency && '₹'}{amount.toLocaleString()}
+            ₹{amount.toLocaleString()}
           </span>
           <div className="flex items-center gap-1 mt-1">
             {isNegative ? <ArrowDownRight className="w-4 h-4 text-destructive" /> : <ArrowUpRight className="w-4 h-4 text-green-600" />}

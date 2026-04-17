@@ -9,6 +9,7 @@ export interface Income {
   id: string;
   date: string;
   amount: number;
+  traderName: string;
   description: string;
 }
 
@@ -16,7 +17,7 @@ export interface Allocation {
   id: string;
   date: string;
   amount: number;
-  memberId: MemberId;
+  memberId: Exclude<MemberId, 'GM'>;
   description: string;
 }
 
@@ -32,7 +33,7 @@ export interface Expense {
 export interface MemberSummary {
   id: MemberId;
   name: string;
-  allocated: number;
+  allocated: number; // For GM, this is (Total Income - Distributed). For others, it's (Received from GM).
   spent: number;
   balance: number;
 }
@@ -47,19 +48,19 @@ interface FinanceContextType {
   deleteIncome: (id: string) => void;
   deleteAllocation: (id: string) => void;
   deleteExpense: (id: string) => void;
-  totalIncome: number;
-  totalAllocated: number;
-  totalSpent: number;
-  totalRemaining: number;
+  totalIncome: number; // Total from Traders
+  totalDistributedByGM: number; // Total GM gave to others
+  totalSpent: number; // Total spent by everyone
+  totalRemaining: number; // Overall Chamber Balance
   memberSummaries: MemberSummary[];
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
 const MEMBERS: { id: MemberId; name: string }[] = [
+  { id: 'GM', name: 'GM (Manager)' },
   { id: 'GKT', name: 'GKT' },
   { id: 'SYT', name: 'SYT' },
-  { id: 'GM', name: 'GM' },
   { id: 'YKT', name: 'YKT' },
 ];
 
@@ -68,11 +69,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [allocations, setAllocations] = useState<Allocation[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
 
-  // Initialize with some data if empty (for demo)
   useEffect(() => {
-    const storedIncomes = localStorage.getItem('chamber_incomes');
-    const storedAllocations = localStorage.getItem('chamber_allocations');
-    const storedExpenses = localStorage.getItem('chamber_expenses');
+    const storedIncomes = localStorage.getItem('chamber_incomes_v2');
+    const storedAllocations = localStorage.getItem('chamber_allocations_v2');
+    const storedExpenses = localStorage.getItem('chamber_expenses_v2');
 
     if (storedIncomes) setIncomes(JSON.parse(storedIncomes));
     if (storedAllocations) setAllocations(JSON.parse(storedAllocations));
@@ -80,9 +80,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('chamber_incomes', JSON.stringify(incomes));
-    localStorage.setItem('chamber_allocations', JSON.stringify(allocations));
-    localStorage.setItem('chamber_expenses', JSON.stringify(expenses));
+    localStorage.setItem('chamber_incomes_v2', JSON.stringify(incomes));
+    localStorage.setItem('chamber_allocations_v2', JSON.stringify(allocations));
+    localStorage.setItem('chamber_expenses_v2', JSON.stringify(expenses));
   }, [incomes, allocations, expenses]);
 
   const addIncome = (income: Omit<Income, 'id'>) => {
@@ -102,17 +102,26 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const deleteExpense = (id: string) => setExpenses(expenses.filter(e => e.id !== id));
 
   const totalIncome = incomes.reduce((acc, curr) => acc + curr.amount, 0);
-  const totalAllocated = allocations.reduce((acc, curr) => acc + curr.amount, 0);
+  const totalDistributedByGM = allocations.reduce((acc, curr) => acc + curr.amount, 0);
   const totalSpent = expenses.reduce((acc, curr) => acc + curr.amount, 0);
   const totalRemaining = totalIncome - totalSpent;
 
   const memberSummaries = MEMBERS.map(member => {
-    const allocated = allocations
-      .filter(a => a.memberId === member.id)
-      .reduce((acc, curr) => acc + curr.amount, 0);
+    let allocated = 0;
+    if (member.id === 'GM') {
+      // GM's personal pot is everything he didn't give away
+      allocated = totalIncome - totalDistributedByGM;
+    } else {
+      // Others' pots are what GM gave them
+      allocated = allocations
+        .filter(a => a.memberId === member.id)
+        .reduce((acc, curr) => acc + curr.amount, 0);
+    }
+
     const spent = expenses
       .filter(e => e.memberId === member.id)
       .reduce((acc, curr) => acc + curr.amount, 0);
+
     return {
       id: member.id,
       name: member.name,
@@ -127,7 +136,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       incomes, allocations, expenses,
       addIncome, addAllocation, addExpense,
       deleteIncome, deleteAllocation, deleteExpense,
-      totalIncome, totalAllocated, totalSpent, totalRemaining,
+      totalIncome, totalDistributedByGM, totalSpent, totalRemaining,
       memberSummaries
     }}>
       {children}
