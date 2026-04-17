@@ -1,13 +1,22 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
-import { useFinance } from '@/hooks/use-finance';
+import { useFinance, MemberId, Expense } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription 
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Printer, 
   Wallet, 
@@ -18,7 +27,10 @@ import {
   BarChart3,
   Calendar,
   User,
-  Tag
+  Tag,
+  Search,
+  ArrowUpDown,
+  ExternalLink
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -34,6 +46,12 @@ function DashboardContent() {
 
   const [mounted, setMounted] = useState(false);
   const [reportDate, setReportDate] = useState('');
+  const [selectedMemberId, setSelectedMemberId] = useState<MemberId | null>(null);
+  
+  // Detail Modal State
+  const [detailSearch, setDetailSearch] = useState('');
+  const [detailDate, setDetailDate] = useState('');
+  const [detailSort, setDetailSort] = useState<'date' | 'amount'>('date');
 
   useEffect(() => {
     setMounted(true);
@@ -41,10 +59,39 @@ function DashboardContent() {
   }, []);
 
   // Category Breakdown Logic
-  const categoryData = expenses.reduce((acc: { [key: string]: number }, curr) => {
-    acc[curr.category] = (acc[curr.category] || 0) + curr.amount;
-    return acc;
-  }, {});
+  const categoryData = useMemo(() => {
+    return expenses.reduce((acc: { [key: string]: number }, curr) => {
+      acc[curr.category] = (acc[curr.category] || 0) + curr.amount;
+      return acc;
+    }, {});
+  }, [expenses]);
+
+  const selectedMemberSummary = useMemo(() => {
+    if (!selectedMemberId) return null;
+    return memberSummaries.find(m => m.id === selectedMemberId);
+  }, [selectedMemberId, memberSummaries]);
+
+  const filteredMemberExpenses = useMemo(() => {
+    if (!selectedMemberId) return [];
+    let filtered = expenses.filter(e => e.memberId === selectedMemberId);
+    
+    if (detailSearch) {
+      const s = detailSearch.toLowerCase();
+      filtered = filtered.filter(e => 
+        e.notes.toLowerCase().includes(s) || 
+        e.category.toLowerCase().includes(s)
+      );
+    }
+
+    if (detailDate) {
+      filtered = filtered.filter(e => e.date === detailDate);
+    }
+
+    return filtered.sort((a, b) => {
+      if (detailSort === 'amount') return b.amount - a.amount;
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
+    });
+  }, [selectedMemberId, expenses, detailSearch, detailDate, detailSort]);
 
   const handlePrint = () => {
     window.print();
@@ -113,16 +160,21 @@ function DashboardContent() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* 2. Member-wise Summary Table */}
-        <Card className="lg:col-span-2 shadow-xl border-none print:shadow-none print:border">
+        <Card className="lg:col-span-2 shadow-xl border-none print:shadow-none print:border overflow-hidden">
           <CardHeader className="bg-slate-50/50">
-            <CardTitle className="flex items-center gap-2 text-xl font-headline">
-              <User className="w-5 h-5 text-primary" />
-              Member-wise Financial Status
-            </CardTitle>
-            <CardDescription>Individual allocations versus actual expenditure.</CardDescription>
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-xl font-headline">
+                  <User className="w-5 h-5 text-primary" />
+                  Member Financial Status
+                </CardTitle>
+                <CardDescription>Click a name to see "Is bande ne kaha kharch kiye".</CardDescription>
+              </div>
+              <TrendingUp className="w-6 h-6 text-primary/10" />
+            </div>
           </CardHeader>
           <CardContent className="p-0">
-            <ScrollArea className="h-[300px] w-full print:h-auto">
+            <ScrollArea className="h-[350px] w-full print:h-auto">
               <Table>
                 <TableHeader className="sticky top-0 bg-slate-50 z-10">
                   <TableRow className="bg-slate-50/80">
@@ -130,21 +182,32 @@ function DashboardContent() {
                     <TableHead className="text-right font-bold">Received/Share</TableHead>
                     <TableHead className="text-right font-bold">Spent</TableHead>
                     <TableHead className="text-right font-bold">Remaining</TableHead>
+                    <TableHead className="w-[50px] no-print"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {memberSummaries.map((m) => (
-                    <TableRow key={m.id} className="hover:bg-slate-50/30">
+                    <TableRow 
+                      key={m.id} 
+                      className="hover:bg-primary/5 cursor-pointer group transition-colors"
+                      onClick={() => setSelectedMemberId(m.id)}
+                    >
                       <TableCell className="font-bold text-primary flex items-center gap-2 py-4">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs ${m.id === 'GM' ? 'bg-primary' : 'bg-secondary'}`}>
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs shadow-md ${m.id === 'GM' ? 'bg-primary' : 'bg-secondary'}`}>
                           {m.id}
                         </div>
-                        {m.name}
+                        <div className="flex flex-col">
+                          <span>{m.name}</span>
+                          <span className="text-[10px] text-muted-foreground font-normal">View detail report</span>
+                        </div>
                       </TableCell>
                       <TableCell className="text-right font-semibold text-blue-700">₹{m.allocated.toLocaleString()}</TableCell>
                       <TableCell className="text-right font-semibold text-red-600">₹{m.spent.toLocaleString()}</TableCell>
                       <TableCell className={`text-right font-bold ${m.balance < 0 ? 'text-destructive' : 'text-green-600'}`}>
                         ₹{m.balance.toLocaleString()}
+                      </TableCell>
+                      <TableCell className="no-print text-center opacity-0 group-hover:opacity-100">
+                        <ExternalLink className="w-3 h-3 text-muted-foreground" />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -214,7 +277,7 @@ function DashboardContent() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {expenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((e) => (
+                {expenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 50).map((e) => (
                   <TableRow key={e.id} className="hover:bg-slate-50/30">
                     <TableCell className="text-xs text-muted-foreground">{e.date}</TableCell>
                     <TableCell className="font-bold">{e.memberId}</TableCell>
@@ -239,6 +302,118 @@ function DashboardContent() {
           </ScrollArea>
         </CardContent>
       </Card>
+      
+      {/* Detail Modal */}
+      <Dialog open={!!selectedMemberId} onOpenChange={(open) => !open && setSelectedMemberId(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className="p-6 bg-primary text-white">
+            <div className="flex items-center gap-4">
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-bold text-white shadow-lg ${selectedMemberId === 'GM' ? 'bg-white/20' : 'bg-secondary'}`}>
+                {selectedMemberId}
+              </div>
+              <div>
+                <DialogTitle className="text-2xl font-headline font-bold">{selectedMemberSummary?.name} - Expense Details</DialogTitle>
+                <DialogDescription className="text-white/70">"Is bande ne ab tak paise kaha kaha kharch kiye hain"</DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="p-6 space-y-6 flex-1 overflow-auto bg-slate-50">
+            {/* Modal Stats */}
+            <div className="grid grid-cols-3 gap-4">
+              <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                <span className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Total Received</span>
+                <p className="text-xl font-bold text-blue-700">₹{selectedMemberSummary?.allocated.toLocaleString()}</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                <span className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Total Spent</span>
+                <p className="text-xl font-bold text-red-600">₹{selectedMemberSummary?.spent.toLocaleString()}</p>
+              </div>
+              <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                <span className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Remaining</span>
+                <p className={`text-xl font-bold ${selectedMemberSummary && selectedMemberSummary.balance < 0 ? 'text-destructive' : 'text-green-600'}`}>
+                  ₹{selectedMemberSummary?.balance.toLocaleString()}
+                </p>
+              </div>
+            </div>
+
+            {/* Modal Filters */}
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Search item or category..." 
+                  value={detailSearch}
+                  onChange={(e) => setDetailSearch(e.target.value)}
+                  className="pl-10 h-10 border-slate-200"
+                />
+              </div>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input 
+                  type="date"
+                  value={detailDate}
+                  onChange={(e) => setDetailDate(e.target.value)}
+                  className="pl-10 pr-3 h-10 w-full sm:w-44 text-sm rounded-md border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+              <Select value={detailSort} onValueChange={(val: any) => setDetailSort(val)}>
+                <SelectTrigger className="w-[150px] h-10">
+                  <ArrowUpDown className="w-3 h-3 mr-2" />
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="date">Latest Date</SelectItem>
+                  <SelectItem value="amount">Highest Amount</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Modal Table */}
+            <Card className="border-none shadow-md">
+              <CardContent className="p-0">
+                <ScrollArea className="h-[400px]">
+                  <Table>
+                    <TableHeader className="bg-slate-100 sticky top-0 z-10">
+                      <TableRow>
+                        <TableHead className="font-bold">Date</TableHead>
+                        <TableHead className="font-bold">Item / Purpose</TableHead>
+                        <TableHead className="font-bold">Category</TableHead>
+                        <TableHead className="text-right font-bold">Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredMemberExpenses.map((e) => (
+                        <TableRow key={e.id} className="hover:bg-slate-50">
+                          <TableCell className="text-xs text-muted-foreground">{e.date}</TableCell>
+                          <TableCell className="font-medium">{e.notes}</TableCell>
+                          <TableCell>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                              {e.category}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right font-bold text-red-600">₹{e.amount.toLocaleString()}</TableCell>
+                        </TableRow>
+                      ))}
+                      {filteredMemberExpenses.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center py-20 text-muted-foreground italic">
+                            No matching expenses found for this member.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          </div>
+          
+          <div className="p-4 bg-white border-t flex justify-end no-print">
+            <Button variant="outline" onClick={() => setSelectedMemberId(null)}>Close Details</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       
       {/* Print-Only Footer */}
       <div className="hidden print:block mt-20 pt-8 border-t border-slate-200">
