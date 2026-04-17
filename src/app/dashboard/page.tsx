@@ -30,7 +30,9 @@ import {
   Tag,
   Search,
   ArrowUpDown,
-  ExternalLink
+  ExternalLink,
+  ChevronRight,
+  ClipboardList
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -158,6 +160,30 @@ function DashboardContent() {
         />
       </div>
 
+      {/* Member Clickable List Section */}
+      <div className="space-y-4 no-print">
+        <div className="flex items-center gap-2">
+          <ClipboardList className="w-5 h-5 text-primary" />
+          <h2 className="text-xl font-headline font-bold text-primary">Member Expense Reports</h2>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {memberSummaries.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => setSelectedMemberId(m.id)}
+              className="flex flex-col items-center p-6 bg-white rounded-2xl shadow-sm hover:shadow-md transition-all border border-slate-100 group"
+            >
+              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-white mb-4 shadow-lg group-hover:scale-110 transition-transform ${m.id === 'GM' ? 'bg-primary' : 'bg-secondary'}`}>
+                {m.id}
+              </div>
+              <span className="font-bold text-primary">{m.name}</span>
+              <span className="text-[10px] text-muted-foreground uppercase font-bold mt-1 tracking-widest">View Expenses</span>
+              <ChevronRight className="w-4 h-4 mt-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* 2. Member-wise Summary Table */}
         <Card className="lg:col-span-2 shadow-xl border-none print:shadow-none print:border overflow-hidden">
@@ -166,9 +192,9 @@ function DashboardContent() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-xl font-headline">
                   <User className="w-5 h-5 text-primary" />
-                  Member Financial Status
+                  Financial Status Table
                 </CardTitle>
-                <CardDescription>Click a name to see "Is bande ne kaha kharch kiye".</CardDescription>
+                <CardDescription>Consolidated view of balances across the team.</CardDescription>
               </div>
               <TrendingUp className="w-6 h-6 text-primary/10" />
             </div>
@@ -198,7 +224,6 @@ function DashboardContent() {
                         </div>
                         <div className="flex flex-col">
                           <span>{m.name}</span>
-                          <span className="text-[10px] text-muted-foreground font-normal">View detail report</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-semibold text-blue-700">₹{m.allocated.toLocaleString()}</TableCell>
@@ -258,9 +283,9 @@ function DashboardContent() {
           <div>
             <CardTitle className="flex items-center gap-2 text-xl font-headline">
               <ReceiptIndianRupee className="w-5 h-5 text-primary" />
-              Recent Expense Records
+              Recent Global Log
             </CardTitle>
-            <CardDescription>Detailed log of transactions by all members.</CardDescription>
+            <CardDescription>History of transactions by all members.</CardDescription>
           </div>
           <Tag className="w-5 h-5 text-muted-foreground opacity-20 no-print" />
         </CardHeader>
@@ -312,8 +337,8 @@ function DashboardContent() {
                 {selectedMemberId}
               </div>
               <div>
-                <DialogTitle className="text-2xl font-headline font-bold">{selectedMemberSummary?.name} - Expense Details</DialogTitle>
-                <DialogDescription className="text-white/70">"Is bande ne ab tak paise kaha kaha kharch kiye hain"</DialogDescription>
+                <DialogTitle className="text-2xl font-headline font-bold">{selectedMemberSummary?.name} - Expense Report</DialogTitle>
+                <DialogDescription className="text-white/70">"Detailed list of where this person spent money"</DialogDescription>
               </div>
             </div>
           </DialogHeader>
@@ -322,7 +347,7 @@ function DashboardContent() {
             {/* Modal Stats */}
             <div className="grid grid-cols-3 gap-4">
               <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
-                <span className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Total Received</span>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Total Share</span>
                 <p className="text-xl font-bold text-blue-700">₹{selectedMemberSummary?.allocated.toLocaleString()}</p>
               </div>
               <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
