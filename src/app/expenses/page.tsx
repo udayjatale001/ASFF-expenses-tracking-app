@@ -11,17 +11,18 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ReceiptIndianRupee, Sparkles, User, Tag, FileText, Trash2, Search, Calendar, FilterX } from 'lucide-react';
+import { ReceiptIndianRupee, Sparkles, User, Tag, FileText, Trash2, Search, Calendar, FilterX, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { categorizeExpense } from '@/ai/flows/categorize-expense-flow';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const CATEGORIES = [
   'Transport', 'Labor', 'Electricity', 'Maintenance', 'Supplies', 'Rent', 'Utilities', 'Office Supplies', 'Salaries', 'Other'
 ];
 
 function ExpensesContent() {
-  const { expenses, addExpense, deleteExpense, totalSpent } = useFinance();
+  const { expenses, addExpense, deleteExpense, memberSummaries } = useFinance();
   const { toast } = useToast();
 
   const [isAiCategorizing, setIsAiCategorizing] = useState(false);
@@ -41,6 +42,9 @@ function ExpensesContent() {
   }, []);
 
   if (!isMounted) return null;
+
+  const selectedMemberSummary = memberSummaries.find(m => m.id === memberId);
+  const isOverspending = selectedMemberSummary && parseFloat(amount) > selectedMemberSummary.balance;
 
   const handleAiCategorize = async () => {
     if (!notes) {
@@ -87,6 +91,14 @@ function ExpensesContent() {
       return;
     }
 
+    if (isOverspending) {
+      toast({
+        title: "Balance Warning",
+        description: `Expense of ₹${amount} exceeds the available balance of ₹${selectedMemberSummary.balance.toLocaleString()}. Proceeding anyway.`,
+        variant: "destructive"
+      });
+    }
+
     addExpense({
       memberId: memberId as MemberId,
       category: finalCategory,
@@ -102,7 +114,7 @@ function ExpensesContent() {
     setNotes('');
     toast({
       title: "Expense Logged",
-      description: `Recorded ₹${amount} for ${finalCategory}.`,
+      description: `Recorded ₹${amount} for ${finalCategory}. Balance updated automatically.`,
     });
   };
 
@@ -143,6 +155,13 @@ function ExpensesContent() {
                   <SelectItem value="YKT">YKT</SelectItem>
                 </SelectContent>
               </Select>
+              {selectedMemberSummary && (
+                <p className="text-[10px] font-bold text-muted-foreground mt-1 px-1">
+                  Available Balance: <span className={selectedMemberSummary.balance < 0 ? 'text-destructive' : 'text-green-600'}>
+                    ₹{selectedMemberSummary.balance.toLocaleString()}
+                  </span>
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -206,6 +225,16 @@ function ExpensesContent() {
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} required className="py-6" />
               </div>
             </div>
+
+            {isOverspending && (
+              <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 py-2">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle className="text-xs font-bold">Balance Warning</AlertTitle>
+                <AlertDescription className="text-[10px]">
+                  This expense exceeds the member's current balance.
+                </AlertDescription>
+              </Alert>
+            )}
 
             <Button type="submit" className="w-full bg-secondary hover:bg-secondary/90 text-primary font-bold py-6 rounded-xl mt-4">
               Save Expense Entry

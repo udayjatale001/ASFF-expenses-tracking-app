@@ -33,7 +33,7 @@ export interface Expense {
 export interface MemberSummary {
   id: MemberId;
   name: string;
-  allocated: number;
+  allocated: number; // For GM this is Chamber Received - Distributed; for others it is what they received from GM
   spent: number;
   balance: number;
 }
@@ -113,11 +113,14 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const totalSpent = expenses.reduce((acc, curr) => acc + curr.amount, 0);
   const totalRemaining = totalIncome - totalSpent;
 
+  // AUTO-BALANCE LOGIC: Derived state based on formulas
   const memberSummaries = MEMBERS.map(member => {
     let allocated = 0;
     if (member.id === 'GM') {
+      // GM's share is what's left after distributing to everyone else
       allocated = totalIncome - totalDistributedByGM;
     } else {
+      // Others' share is the total they received via allocations from GM
       allocated = allocations
         .filter(a => a.memberId === member.id)
         .reduce((acc, curr) => acc + curr.amount, 0);
@@ -132,7 +135,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       name: member.name,
       allocated,
       spent,
-      balance: allocated - spent,
+      balance: allocated - spent, // Remaining Balance = Total Received – Total Expenses
     };
   });
 
