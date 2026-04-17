@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ReceiptIndianRupee, Sparkles, User, Tag, FileText, Trash2, Search } from 'lucide-react';
@@ -191,55 +192,57 @@ function ExpensesContent() {
 
         <Card className="shadow-xl border-none">
           <CardContent className="p-0 overflow-hidden rounded-xl">
-            {filteredExpenses.length > 0 ? (
-              <Table>
-                <TableHeader className="bg-slate-50">
-                  <TableRow>
-                    <TableHead>Date & Member</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Notes</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredExpenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((e) => (
-                    <TableRow key={e.id} className="group hover:bg-slate-50/50">
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="text-[10px] text-muted-foreground font-bold">{e.date}</span>
-                          <span className="font-bold text-primary">{e.memberId}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-[11px] font-bold px-2 py-1 rounded bg-accent/20 text-primary border border-accent/20">
-                          {e.category}
-                        </span>
-                      </TableCell>
-                      <TableCell className="max-w-[200px] truncate text-sm">
-                        {e.notes}
-                      </TableCell>
-                      <TableCell className="text-right font-bold text-red-600">₹{e.amount.toLocaleString()}</TableCell>
-                      <TableCell>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="opacity-0 group-hover:opacity-100 text-destructive h-8 w-8"
-                          onClick={() => deleteExpense(e.id)}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </TableCell>
+            <ScrollArea className="h-[600px] w-full">
+              {filteredExpenses.length > 0 ? (
+                <Table>
+                  <TableHeader className="sticky top-0 bg-slate-50 z-10">
+                    <TableRow>
+                      <TableHead>Date & Member</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Notes</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead></TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="py-32 flex flex-col items-center justify-center text-muted-foreground opacity-40">
-                <ReceiptIndianRupee className="w-16 h-16 mb-4" />
-                <p className="text-lg">No expenses found</p>
-              </div>
-            )}
+                  </TableHeader>
+                  <TableBody>
+                    {filteredExpenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((e) => (
+                      <TableRow key={e.id} className="group hover:bg-slate-50/50">
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span className="text-[10px] text-muted-foreground font-bold">{e.date}</span>
+                            <span className="font-bold text-primary">{e.memberId}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-[11px] font-bold px-2 py-1 rounded bg-accent/20 text-primary border border-accent/20">
+                            {e.category}
+                          </span>
+                        </TableCell>
+                        <TableCell className="max-w-[200px] truncate text-sm">
+                          {e.notes}
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-red-600">₹{e.amount.toLocaleString()}</TableCell>
+                        <TableCell>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="opacity-0 group-hover:opacity-100 text-destructive h-8 w-8"
+                            onClick={() => deleteExpense(e.id)}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="py-32 flex flex-col items-center justify-center text-muted-foreground opacity-40">
+                  <ReceiptIndianRupee className="w-16 h-16 mb-4" />
+                  <p className="text-lg">No expenses found</p>
+                </div>
+              )}
+            </ScrollArea>
           </CardContent>
         </Card>
       </div>

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PlusCircle, Wallet, Calendar, FileText, IndianRupee, Trash2, UserCheck } from 'lucide-react';
 import { format } from 'date-fns';
@@ -159,45 +160,47 @@ function IncomeContent() {
                 Total: ₹{totalIncome.toLocaleString()}
               </div>
             </CardHeader>
-            <CardContent>
-              {incomes.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="w-[120px]">Date</TableHead>
-                      <TableHead>Trader Name</TableHead>
-                      <TableHead>Notes</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead className="w-[50px]"></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {incomes.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((income) => (
-                      <TableRow key={income.id} className="group transition-colors">
-                        <TableCell className="font-medium text-muted-foreground">{income.date}</TableCell>
-                        <TableCell className="font-bold text-primary">{income.traderName}</TableCell>
-                        <TableCell className="text-sm italic text-muted-foreground">{income.description}</TableCell>
-                        <TableCell className="text-right font-bold text-green-600">₹{income.amount.toLocaleString()}</TableCell>
-                        <TableCell>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="opacity-0 group-hover:opacity-100 text-destructive transition-opacity"
-                            onClick={() => deleteIncome(income.id)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </TableCell>
+            <CardContent className="p-0">
+              <ScrollArea className="h-[500px] w-full pr-4">
+                {incomes.length > 0 ? (
+                  <Table>
+                    <TableHeader className="sticky top-0 bg-white z-10">
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="w-[120px]">Date</TableHead>
+                        <TableHead>Trader Name</TableHead>
+                        <TableHead>Notes</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-20 text-muted-foreground opacity-50">
-                  <Wallet className="w-16 h-16 mb-4" />
-                  <p>No collections recorded yet.</p>
-                </div>
-              )}
+                    </TableHeader>
+                    <TableBody>
+                      {incomes.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((income) => (
+                        <TableRow key={income.id} className="group transition-colors">
+                          <TableCell className="font-medium text-muted-foreground">{income.date}</TableCell>
+                          <TableCell className="font-bold text-primary">{income.traderName}</TableCell>
+                          <TableCell className="text-sm italic text-muted-foreground">{income.description}</TableCell>
+                          <TableCell className="text-right font-bold text-green-600">₹{income.amount.toLocaleString()}</TableCell>
+                          <TableCell>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="opacity-0 group-hover:opacity-100 text-destructive transition-opacity"
+                              onClick={() => deleteIncome(income.id)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-20 text-muted-foreground opacity-50">
+                    <Wallet className="w-16 h-16 mb-4" />
+                    <p>No collections recorded yet.</p>
+                  </div>
+                )}
+              </ScrollArea>
             </CardContent>
           </Card>
         </div>

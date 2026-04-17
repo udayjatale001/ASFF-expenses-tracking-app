@@ -7,6 +7,7 @@ import { useFinance } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   Printer, 
   Wallet, 
@@ -111,33 +112,35 @@ function DashboardContent() {
             <CardDescription>Individual allocations versus actual expenditure.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-slate-50/80">
-                  <TableHead className="font-bold py-4">Person</TableHead>
-                  <TableHead className="text-right font-bold">Received/Share</TableHead>
-                  <TableHead className="text-right font-bold">Spent</TableHead>
-                  <TableHead className="text-right font-bold">Remaining</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {memberSummaries.map((m) => (
-                  <TableRow key={m.id} className="hover:bg-slate-50/30">
-                    <TableCell className="font-bold text-primary flex items-center gap-2 py-4">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs ${m.id === 'GM' ? 'bg-primary' : 'bg-secondary'}`}>
-                        {m.id}
-                      </div>
-                      {m.name}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold text-blue-700">₹{m.allocated.toLocaleString()}</TableCell>
-                    <TableCell className="text-right font-semibold text-red-600">₹{m.spent.toLocaleString()}</TableCell>
-                    <TableCell className={`text-right font-bold ${m.balance < 0 ? 'text-destructive' : 'text-green-600'}`}>
-                      ₹{m.balance.toLocaleString()}
-                    </TableCell>
+            <ScrollArea className="h-[300px] w-full print:h-auto">
+              <Table>
+                <TableHeader className="sticky top-0 bg-slate-50 z-10">
+                  <TableRow className="bg-slate-50/80">
+                    <TableHead className="font-bold py-4">Person</TableHead>
+                    <TableHead className="text-right font-bold">Received/Share</TableHead>
+                    <TableHead className="text-right font-bold">Spent</TableHead>
+                    <TableHead className="text-right font-bold">Remaining</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {memberSummaries.map((m) => (
+                    <TableRow key={m.id} className="hover:bg-slate-50/30">
+                      <TableCell className="font-bold text-primary flex items-center gap-2 py-4">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs ${m.id === 'GM' ? 'bg-primary' : 'bg-secondary'}`}>
+                          {m.id}
+                        </div>
+                        {m.name}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold text-blue-700">₹{m.allocated.toLocaleString()}</TableCell>
+                      <TableCell className="text-right font-semibold text-red-600">₹{m.spent.toLocaleString()}</TableCell>
+                      <TableCell className={`text-right font-bold ${m.balance < 0 ? 'text-destructive' : 'text-green-600'}`}>
+                        ₹{m.balance.toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </ScrollArea>
           </CardContent>
         </Card>
 
@@ -151,25 +154,27 @@ function DashboardContent() {
             <CardDescription>Total amounts per item type.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {Object.entries(categoryData).sort((a, b) => b[1] - a[1]).map(([cat, amt]) => (
-                <div key={cat} className="space-y-1">
-                  <div className="flex justify-between text-sm font-medium">
-                    <span className="text-muted-foreground">{cat}</span>
-                    <span className="font-bold">₹{amt.toLocaleString()}</span>
+            <ScrollArea className="h-[300px] w-full print:h-auto pr-4">
+              <div className="space-y-4">
+                {Object.entries(categoryData).sort((a, b) => b[1] - a[1]).map(([cat, amt]) => (
+                  <div key={cat} className="space-y-1">
+                    <div className="flex justify-between text-sm font-medium">
+                      <span className="text-muted-foreground">{cat}</span>
+                      <span className="font-bold">₹{amt.toLocaleString()}</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-secondary transition-all duration-1000" 
+                        style={{ width: `${(amt / (totalSpent || 1)) * 100}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-secondary transition-all duration-1000" 
-                      style={{ width: `${(amt / (totalSpent || 1)) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-              {Object.keys(categoryData).length === 0 && (
-                <div className="text-center py-10 text-muted-foreground italic">No data</div>
-              )}
-            </div>
+                ))}
+                {Object.keys(categoryData).length === 0 && (
+                  <div className="text-center py-10 text-muted-foreground italic">No data</div>
+                )}
+              </div>
+            </ScrollArea>
           </CardContent>
         </Card>
       </div>
@@ -187,39 +192,41 @@ function DashboardContent() {
           <Tag className="w-5 h-5 text-muted-foreground opacity-20 no-print" />
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-slate-50/80">
-                <TableHead className="font-bold">Date</TableHead>
-                <TableHead className="font-bold">Person</TableHead>
-                <TableHead className="font-bold">Category</TableHead>
-                <TableHead className="font-bold">Purpose/Notes</TableHead>
-                <TableHead className="text-right font-bold">Amount</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {expenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 10).map((e) => (
-                <TableRow key={e.id} className="hover:bg-slate-50/30">
-                  <TableCell className="text-xs text-muted-foreground">{e.date}</TableCell>
-                  <TableCell className="font-bold">{e.memberId}</TableCell>
-                  <TableCell>
-                    <span className="px-2 py-1 rounded-md bg-accent/20 text-[10px] font-bold uppercase tracking-wider text-primary border border-accent/30">
-                      {e.category}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-sm italic">{e.notes}</TableCell>
-                  <TableCell className="text-right font-bold text-red-600">₹{e.amount.toLocaleString()}</TableCell>
+          <ScrollArea className="h-[400px] w-full print:h-auto">
+            <Table>
+              <TableHeader className="sticky top-0 bg-slate-50 z-10">
+                <TableRow className="bg-slate-50/80">
+                  <TableHead className="font-bold">Date</TableHead>
+                  <TableHead className="font-bold">Person</TableHead>
+                  <TableHead className="font-bold">Category</TableHead>
+                  <TableHead className="font-bold">Purpose/Notes</TableHead>
+                  <TableHead className="text-right font-bold">Amount</TableHead>
                 </TableRow>
-              ))}
-              {expenses.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-10 text-muted-foreground italic">
-                    No transactions recorded yet.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {expenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((e) => (
+                  <TableRow key={e.id} className="hover:bg-slate-50/30">
+                    <TableCell className="text-xs text-muted-foreground">{e.date}</TableCell>
+                    <TableCell className="font-bold">{e.memberId}</TableCell>
+                    <TableCell>
+                      <span className="px-2 py-1 rounded-md bg-accent/20 text-[10px] font-bold uppercase tracking-wider text-primary border border-accent/30">
+                        {e.category}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-sm italic">{e.notes}</TableCell>
+                    <TableCell className="text-right font-bold text-red-600">₹{e.amount.toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+                {expenses.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-10 text-muted-foreground italic">
+                      No transactions recorded yet.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </ScrollArea>
         </CardContent>
       </Card>
       
