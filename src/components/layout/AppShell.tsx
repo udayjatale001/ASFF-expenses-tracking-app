@@ -13,7 +13,7 @@ import {
   ChevronRight,
   TrendingUp,
   Snowflake,
-  PanelLeft
+  Info
 } from 'lucide-react';
 import { 
   Sidebar, 
@@ -38,6 +38,7 @@ const NAV_ITEMS = [
   { title: 'Members', href: '/members', icon: Users },
   { title: 'Expenses', href: '/expenses', icon: ReceiptIndianRupee },
   { title: 'Reports', href: '/reports', icon: BarChart3 },
+  { title: 'About', href: '/about', icon: Info },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -107,7 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b bg-white/80 backdrop-blur-md px-6 shadow-sm">
+        <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b bg-white/80 backdrop-blur-md px-6 shadow-sm no-print">
           <div className="flex items-center gap-4">
             <SidebarTrigger className="-ml-1 text-primary" />
             <Separator orientation="vertical" className="h-4" />
