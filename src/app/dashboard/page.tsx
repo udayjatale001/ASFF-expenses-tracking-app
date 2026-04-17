@@ -18,11 +18,27 @@ import {
 import { 
   ChartContainer, 
   ChartTooltip, 
-  ChartTooltipContent, 
-  ChartLegend, 
-  ChartLegendContent 
+  ChartTooltipContent,
+  type ChartConfig
 } from '@/components/ui/chart';
-import { Bar, BarChart, CartesianGrid, XAxis, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, PieChart, Pie, Cell } from 'recharts';
+
+const memberChartConfig = {
+  allocated: {
+    label: "Allocated",
+    color: "hsl(var(--primary))",
+  },
+  spent: {
+    label: "Spent",
+    color: "hsl(var(--secondary))",
+  },
+} satisfies ChartConfig;
+
+const categoryChartConfig = {
+  value: {
+    label: "Amount",
+  },
+} satisfies ChartConfig;
 
 function DashboardContent() {
   const { totalIncome, totalSpent, totalRemaining, memberSummaries, expenses } = useFinance();
@@ -88,15 +104,15 @@ function DashboardContent() {
           </CardHeader>
           <CardContent>
             <div className="h-[350px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ChartContainer config={memberChartConfig}>
                 <BarChart data={memberSummaries}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="allocated" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Allocated" />
-                  <Bar dataKey="spent" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} name="Spent" />
+                  <Bar dataKey="allocated" fill="var(--color-allocated)" radius={[4, 4, 0, 0]} name="Allocated" />
+                  <Bar dataKey="spent" fill="var(--color-spent)" radius={[4, 4, 0, 0]} name="Spent" />
                 </BarChart>
-              </ResponsiveContainer>
+              </ChartContainer>
             </div>
           </CardContent>
         </Card>
@@ -114,7 +130,7 @@ function DashboardContent() {
             {categoryData.length > 0 ? (
               <>
                 <div className="h-[250px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ChartContainer config={categoryChartConfig}>
                     <PieChart>
                       <Pie
                         data={categoryData}
@@ -131,7 +147,7 @@ function DashboardContent() {
                       </Pie>
                       <ChartTooltip content={<ChartTooltipContent />} />
                     </PieChart>
-                  </ResponsiveContainer>
+                  </ChartContainer>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2 w-full">
                   {categoryData.slice(0, 4).map((entry, index) => (
