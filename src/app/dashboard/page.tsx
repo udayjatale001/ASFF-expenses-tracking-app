@@ -12,7 +12,8 @@ import {
   ReceiptIndianRupee, 
   Users,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  BarChart3
 } from 'lucide-react';
 import { 
   ChartContainer, 
