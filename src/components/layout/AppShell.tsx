@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
@@ -10,10 +10,10 @@ import {
   Users, 
   ReceiptIndianRupee, 
   BarChart3, 
-  Menu,
   ChevronRight,
   TrendingUp,
-  Snowflake
+  Snowflake,
+  PanelLeft
 } from 'lucide-react';
 import { 
   Sidebar, 
@@ -42,6 +42,20 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Prevent hydration mismatch by only rendering shell after mount
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Snowflake className="w-8 h-8 text-primary animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
