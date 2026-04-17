@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ReceiptIndianRupee, Sparkles, User, Tag, FileText, Trash2, Search } from 'lucide-react';
+import { ReceiptIndianRupee, Sparkles, User, Tag, FileText, Trash2, Search, Calendar, FilterX } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { categorizeExpense } from '@/ai/flows/categorize-expense-flow';
@@ -32,6 +32,7 @@ function ExpensesContent() {
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
   const [search, setSearch] = useState('');
+  const [filterDate, setFilterDate] = useState('');
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -105,11 +106,16 @@ function ExpensesContent() {
     });
   };
 
-  const filteredExpenses = expenses.filter(e => 
-    e.notes.toLowerCase().includes(search.toLowerCase()) || 
-    e.memberId.toLowerCase().includes(search.toLowerCase()) ||
-    e.category.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredExpenses = expenses.filter(e => {
+    const matchesSearch = 
+      e.notes.toLowerCase().includes(search.toLowerCase()) || 
+      e.memberId.toLowerCase().includes(search.toLowerCase()) ||
+      e.category.toLowerCase().includes(search.toLowerCase());
+    const matchesDate = filterDate ? e.date === filterDate : true;
+    return matchesSearch && matchesDate;
+  });
+
+  const filteredTotal = filteredExpenses.reduce((acc, curr) => acc + curr.amount, 0);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -210,18 +216,43 @@ function ExpensesContent() {
 
       {/* Expense List */}
       <div className="lg:col-span-2 space-y-4">
-        <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
-          <div className="relative w-full sm:max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search expenses..." 
-              value={search} 
-              onChange={e => setSearch(e.target.value)} 
-              className="pl-10 h-11 border-none shadow-md bg-white rounded-xl"
-            />
-          </div>
-          <div className="bg-white/50 backdrop-blur-sm px-4 py-2 rounded-xl text-primary font-bold border border-white/20 shadow-sm whitespace-nowrap">
-            Total Spent: ₹{totalSpent.toLocaleString()}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search notes or members..." 
+                value={search} 
+                onChange={e => setSearch(e.target.value)} 
+                className="pl-10 h-11 border-none shadow-md bg-white rounded-xl"
+              />
+            </div>
+            
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:flex-initial">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input 
+                  type="date"
+                  value={filterDate}
+                  onChange={(e) => setFilterDate(e.target.value)}
+                  className="pl-10 pr-3 h-11 w-full sm:w-44 text-sm rounded-xl border-none bg-white shadow-md focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+              {filterDate && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => setFilterDate('')}
+                  className="h-11 w-11 bg-white shadow-md rounded-xl text-muted-foreground hover:text-destructive"
+                >
+                  <FilterX className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+
+            <div className="bg-white/50 backdrop-blur-sm px-4 py-2 rounded-xl text-primary font-bold border border-white/20 shadow-sm whitespace-nowrap ml-auto">
+              {filterDate || search ? 'Filtered Total: ' : 'Total Spent: '} ₹{filteredTotal.toLocaleString()}
+            </div>
           </div>
         </div>
 
@@ -230,13 +261,13 @@ function ExpensesContent() {
             <ScrollArea className="h-[600px] w-full">
               {filteredExpenses.length > 0 ? (
                 <Table>
-                  <TableHeader className="sticky top-0 bg-slate-50 z-10">
+                  <TableHeader className="sticky top-0 bg-slate-50 z-10 shadow-sm">
                     <TableRow>
                       <TableHead>Date & Member</TableHead>
                       <TableHead>Category</TableHead>
                       <TableHead>Notes</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
-                      <TableHead></TableHead>
+                      <TableHead className="w-[50px]"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -272,9 +303,14 @@ function ExpensesContent() {
                   </TableBody>
                 </Table>
               ) : (
-                <div className="py-32 flex flex-col items-center justify-center text-muted-foreground opacity-40">
-                  <ReceiptIndianRupee className="w-16 h-16 mb-4" />
-                  <p className="text-lg">No expenses found</p>
+                <div className="py-32 flex flex-col items-center justify-center text-muted-foreground/40">
+                  <ReceiptIndianRupee className="w-16 h-16 mb-4 opacity-20" />
+                  <p className="text-lg font-medium">No expenses found</p>
+                  {(search || filterDate) && (
+                    <Button variant="link" onClick={() => { setSearch(''); setFilterDate(''); }} className="mt-2">
+                      Clear all filters
+                    </Button>
+                  )}
                 </div>
               )}
             </ScrollArea>
