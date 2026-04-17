@@ -27,14 +27,19 @@ function ExpensesContent() {
   const [isAiCategorizing, setIsAiCategorizing] = useState(false);
   const [memberId, setMemberId] = useState<MemberId | ''>('');
   const [category, setCategory] = useState('');
+  const [customCategory, setCustomCategory] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
   const [search, setSearch] = useState('');
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    setIsMounted(true);
     setDate(format(new Date(), 'yyyy-MM-dd'));
   }, []);
+
+  if (!isMounted) return null;
 
   const handleAiCategorize = async () => {
     if (!notes) {
@@ -50,12 +55,14 @@ function ExpensesContent() {
     try {
       const result = await categorizeExpense({ description: notes });
       setCategory(result.category);
+      if (result.category !== 'Other') {
+        setCustomCategory('');
+      }
       toast({
         title: "AI Suggested Category",
         description: `Based on your notes, this looks like "${result.category}".`,
       });
     } catch (err) {
-      console.error(err);
       toast({
         title: "AI Suggestion Failed",
         description: "Could not categorize automatically. Please select manually.",
@@ -68,11 +75,20 @@ function ExpensesContent() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!memberId || !category || !amount) return;
+    const finalCategory = category === 'Other' ? customCategory : category;
+    
+    if (!memberId || !finalCategory || !amount) {
+      toast({
+        title: "Missing Information",
+        description: "Please ensure all required fields are filled.",
+        variant: "destructive"
+      });
+      return;
+    }
 
     addExpense({
       memberId: memberId as MemberId,
-      category,
+      category: finalCategory,
       amount: parseFloat(amount),
       date,
       notes
@@ -80,11 +96,12 @@ function ExpensesContent() {
 
     setMemberId('');
     setCategory('');
+    setCustomCategory('');
     setAmount('');
     setNotes('');
     toast({
       title: "Expense Logged",
-      description: "Successfully recorded the expenditure.",
+      description: `Recorded ₹${amount} for ${finalCategory}.`,
     });
   };
 
@@ -131,6 +148,7 @@ function ExpensesContent() {
                 onChange={e => setNotes(e.target.value)} 
                 placeholder="e.g. Paid for truck fuel" 
                 className="py-6"
+                required
               />
             </div>
 
@@ -157,16 +175,29 @@ function ExpensesContent() {
                   {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>
+
+              {category === 'Other' && (
+                <div className="mt-2 space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                  <Label className="text-xs font-bold text-secondary">Specify Expenditure Type</Label>
+                  <Input 
+                    value={customCategory} 
+                    onChange={e => setCustomCategory(e.target.value)} 
+                    placeholder="What did you spend on?" 
+                    className="border-secondary/50 focus:ring-secondary py-6"
+                    required
+                  />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Amount (₹)</Label>
-                <Input type="number" value={amount} onChange={e => setAmount(e.target.value)} required />
+                <Input type="number" value={amount} onChange={e => setAmount(e.target.value)} required placeholder="0" className="py-6" />
               </div>
               <div className="space-y-2">
                 <Label>Date</Label>
-                <Input type="date" value={date} onChange={e => setDate(e.target.value)} required />
+                <Input type="date" value={date} onChange={e => setDate(e.target.value)} required className="py-6" />
               </div>
             </div>
 
