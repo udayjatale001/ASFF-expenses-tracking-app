@@ -1,0 +1,258 @@
+
+"use client";
+
+import React, { useState } from 'react';
+import { AppShell } from '@/components/layout/AppShell';
+import { FinanceProvider, useFinance, MemberId } from '@/hooks/use-finance';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ReceiptIndianRupee, Sparkles, Calendar, User, Tag, FileText, Trash2, Search, Filter } from 'lucide-react';
+import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
+import { categorizeExpense } from '@/ai/flows/categorize-expense-flow';
+
+const CATEGORIES = [
+  'Transport', 'Labor', 'Electricity', 'Maintenance', 'Supplies', 'Rent', 'Utilities', 'Office Supplies', 'Salaries', 'Other'
+];
+
+function ExpensesContent() {
+  const { expenses, addExpense, deleteExpense, totalSpent } = useFinance();
+  const { toast } = useToast();
+
+  const [isAiCategorizing, setIsAiCategorizing] = useState(false);
+  const [memberId, setMemberId] = useState<MemberId | ''>('');
+  const [category, setCategory] = useState('');
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [notes, setNotes] = useState('');
+  const [search, setSearch] = useState('');
+
+  const handleAiCategorize = async () => {
+    if (!notes) {
+      toast({
+        title: "Input Needed",
+        description: "Please write a description in the notes to help AI categorize it.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsAiCategorizing(true);
+    try {
+      const result = await categorizeExpense({ description: notes });
+      setCategory(result.category);
+      toast({
+        title: "AI Suggested Category",
+        description: `Based on your notes, this looks like "${result.category}".`,
+      });
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "AI Suggestion Failed",
+        description: "Could not categorize automatically. Please select manually.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAiCategorizing(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!memberId || !category || !amount) return;
+
+    addExpense({
+      memberId: memberId as MemberId,
+      category,
+      amount: parseFloat(amount),
+      date,
+      notes
+    });
+
+    setMemberId('');
+    setCategory('');
+    setAmount('');
+    setNotes('');
+    toast({
+      title: "Expense Logged",
+      description: "Successfully recorded the expenditure.",
+    });
+  };
+
+  const filteredExpenses = expenses.filter(e => 
+    e.notes.toLowerCase().includes(search.toLowerCase()) || 
+    e.memberId.toLowerCase().includes(search.toLowerCase()) ||
+    e.category.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {/* Entry Form */}
+      <Card className="shadow-2xl border-none h-fit">
+        <CardHeader className="bg-primary text-white rounded-t-xl">
+          <CardTitle className="text-xl font-headline font-bold flex items-center gap-2">
+            <ReceiptIndianRupee className="w-6 h-6 text-secondary" />
+            Record New Expense
+          </CardTitle>
+          <CardDescription className="text-white/70 italic">Add details about money spent.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <User className="w-4 h-4 text-primary" /> Member
+              </Label>
+              <Select value={memberId} onValueChange={(val) => setMemberId(val as MemberId)}>
+                <SelectTrigger className="py-6"><SelectValue placeholder="Choose Person" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="GKT">GKT</SelectItem>
+                  <SelectItem value="SYT">SYT</SelectItem>
+                  <SelectItem value="GM">GM</SelectItem>
+                  <SelectItem value="YKT">YKT</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-primary" /> Description/Notes
+              </Label>
+              <Input 
+                value={notes} 
+                onChange={e => setNotes(e.target.value)} 
+                placeholder="e.g. Paid for truck fuel" 
+                className="py-6"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between items-center mb-1">
+                <Label className="flex items-center gap-2">
+                  <Tag className="w-4 h-4 text-primary" /> Category
+                </Label>
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={handleAiCategorize}
+                  disabled={isAiCategorizing || !notes}
+                  className="h-7 text-xs flex items-center gap-1 text-secondary hover:text-secondary hover:bg-secondary/10"
+                >
+                  <Sparkles className={`w-3 h-3 ${isAiCategorizing ? 'animate-spin' : ''}`} />
+                  {isAiCategorizing ? 'Categorizing...' : 'AI Suggest'}
+                </Button>
+              </div>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger className="py-6"><SelectValue placeholder="Select Category" /></SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Amount (₹)</Label>
+                <Input type="number" value={amount} onChange={e => setAmount(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Input type="date" value={date} onChange={e => setDate(e.target.value)} required />
+              </div>
+            </div>
+
+            <Button type="submit" className="w-full bg-secondary hover:bg-secondary/90 text-primary font-bold py-6 rounded-xl mt-4">
+              Save Expense Entry
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Expense List */}
+      <div className="lg:col-span-2 space-y-4">
+        <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+          <div className="relative w-full sm:max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search expenses..." 
+              value={search} 
+              onChange={e => setSearch(e.target.value)} 
+              className="pl-10 h-11 border-none shadow-md bg-white rounded-xl"
+            />
+          </div>
+          <div className="bg-white/50 backdrop-blur-sm px-4 py-2 rounded-xl text-primary font-bold border border-white/20 shadow-sm whitespace-nowrap">
+            Total Spent: ₹{totalSpent.toLocaleString()}
+          </div>
+        </div>
+
+        <Card className="shadow-xl border-none">
+          <CardContent className="p-0 overflow-hidden rounded-xl">
+            {filteredExpenses.length > 0 ? (
+              <Table>
+                <TableHeader className="bg-slate-50">
+                  <TableRow>
+                    <TableHead>Date & Member</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Notes</TableHead>
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredExpenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((e) => (
+                    <TableRow key={e.id} className="group hover:bg-slate-50/50">
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="text-[10px] text-muted-foreground font-bold">{e.date}</span>
+                          <span className="font-bold text-primary">{e.memberId}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-[11px] font-bold px-2 py-1 rounded bg-accent/20 text-primary border border-accent/20">
+                          {e.category}
+                        </span>
+                      </TableCell>
+                      <TableCell className="max-w-[200px] truncate text-sm">
+                        {e.notes}
+                      </TableCell>
+                      <TableCell className="text-right font-bold text-red-600">₹{e.amount.toLocaleString()}</TableCell>
+                      <TableCell>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="opacity-0 group-hover:opacity-100 text-destructive h-8 w-8"
+                          onClick={() => deleteExpense(e.id)}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <div className="py-32 flex flex-col items-center justify-center text-muted-foreground opacity-40">
+                <ReceiptIndianRupee className="w-16 h-16 mb-4" />
+                <p className="text-lg">No expenses found</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export default function ExpensesPage() {
+  return (
+    <FinanceProvider>
+      <AppShell>
+        <ExpensesContent />
+      </AppShell>
+    </FinanceProvider>
+  );
+}
