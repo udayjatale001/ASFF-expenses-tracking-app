@@ -3,14 +3,14 @@
 
 import React, { useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
-import { FinanceProvider, useFinance, MemberId } from '@/hooks/use-finance';
+import { useFinance, MemberId } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ReceiptIndianRupee, Sparkles, Calendar, User, Tag, FileText, Trash2, Search, Filter } from 'lucide-react';
+import { ReceiptIndianRupee, Sparkles, User, Tag, FileText, Trash2, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { categorizeExpense } from '@/ai/flows/categorize-expense-flow';
@@ -249,10 +249,8 @@ function ExpensesContent() {
 
 export default function ExpensesPage() {
   return (
-    <FinanceProvider>
-      <AppShell>
-        <ExpensesContent />
-      </AppShell>
-    </FinanceProvider>
+    <AppShell>
+      <ExpensesContent />
+    </AppShell>
   );
 }

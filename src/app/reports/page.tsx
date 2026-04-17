@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { AppShell } from '@/components/layout/AppShell';
-import { FinanceProvider, useFinance } from '@/hooks/use-finance';
+import { useFinance } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -93,7 +93,7 @@ function ReportsContent() {
                     {m.name} 
                     {m.id === 'GM' && <span className="ml-2 text-[10px] bg-primary text-white px-1.5 py-0.5 rounded">Central Manager</span>}
                   </TableCell>
-                  <TableCell className="text-right font-semibold text-blue-600">₹{m.allocated.toLocaleString()}</TableCell>
+                  <TableCell className="text-right font-semibold text-blue-700">₹{m.allocated.toLocaleString()}</TableCell>
                   <TableCell className="text-right font-semibold text-red-600">₹{m.spent.toLocaleString()}</TableCell>
                   <TableCell className={`text-right font-bold ${m.balance < 0 ? 'text-destructive' : 'text-green-600'}`}>
                     ₹{m.balance.toLocaleString()}
@@ -178,10 +178,8 @@ function ReportSummaryCard({ title, amount, subtitle, icon: Icon, isDestructive,
 
 export default function ReportsPage() {
   return (
-    <FinanceProvider>
-      <AppShell>
-        <ReportsContent />
-      </AppShell>
-    </FinanceProvider>
+    <AppShell>
+      <ReportsContent />
+    </AppShell>
   );
 }

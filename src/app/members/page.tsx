@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
-import { FinanceProvider, useFinance, MemberId } from '@/hooks/use-finance';
+import { useFinance, MemberId } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -195,10 +195,8 @@ function MembersContent() {
 
 export default function MembersPage() {
   return (
-    <FinanceProvider>
-      <AppShell>
-        <MembersContent />
-      </AppShell>
-    </FinanceProvider>
+    <AppShell>
+      <MembersContent />
+    </AppShell>
   );
 }

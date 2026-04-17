@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { AppShell } from '@/components/layout/AppShell';
-import { FinanceProvider, useFinance } from '@/hooks/use-finance';
+import { useFinance } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -17,8 +17,7 @@ import {
   BarChart3,
   Calendar,
   User,
-  Tag,
-  Download
+  Tag
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -243,7 +242,7 @@ function DashboardContent() {
 
 function MetricCard({ title, amount, subtitle, icon: Icon, color, isNegative, isPositive }: any) {
   return (
-    <Card className={`border-none shadow-lg overflow-hidden group print:shadow-none print:border`}>
+    <Card className={`border-none shadow-lg overflow-hidden group print:shadow-none print:border bg-white`}>
       <CardContent className="p-0">
         <div className="flex items-stretch h-32">
           <div className={`${color} w-3 flex items-center justify-center`}></div>
@@ -270,10 +269,8 @@ function MetricCard({ title, amount, subtitle, icon: Icon, color, isNegative, is
 
 export default function Dashboard() {
   return (
-    <FinanceProvider>
-      <AppShell>
-        <DashboardContent />
-      </AppShell>
-    </FinanceProvider>
+    <AppShell>
+      <DashboardContent />
+    </AppShell>
   );
 }

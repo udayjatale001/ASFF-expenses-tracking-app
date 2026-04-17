@@ -33,7 +33,7 @@ export interface Expense {
 export interface MemberSummary {
   id: MemberId;
   name: string;
-  allocated: number; // For GM, this is (Total Income - Distributed). For others, it's (Received from GM).
+  allocated: number;
   spent: number;
   balance: number;
 }
@@ -48,10 +48,10 @@ interface FinanceContextType {
   deleteIncome: (id: string) => void;
   deleteAllocation: (id: string) => void;
   deleteExpense: (id: string) => void;
-  totalIncome: number; // Total from Traders
-  totalDistributedByGM: number; // Total GM gave to others
-  totalSpent: number; // Total spent by everyone
-  totalRemaining: number; // Overall Chamber Balance
+  totalIncome: number;
+  totalDistributedByGM: number;
+  totalSpent: number;
+  totalRemaining: number;
   memberSummaries: MemberSummary[];
 }
 
@@ -68,7 +68,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [incomes, setIncomes] = useState<Income[]>([]);
   const [allocations, setAllocations] = useState<Allocation[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [isInitialized, setIsInitialized] = useState(false);
 
+  // Load from localStorage on mount
   useEffect(() => {
     const storedIncomes = localStorage.getItem('chamber_incomes_v2');
     const storedAllocations = localStorage.getItem('chamber_allocations_v2');
@@ -77,13 +79,18 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     if (storedIncomes) setIncomes(JSON.parse(storedIncomes));
     if (storedAllocations) setAllocations(JSON.parse(storedAllocations));
     if (storedExpenses) setExpenses(JSON.parse(storedExpenses));
+    
+    setIsInitialized(true);
   }, []);
 
+  // Save to localStorage when state changes (after initialization)
   useEffect(() => {
-    localStorage.setItem('chamber_incomes_v2', JSON.stringify(incomes));
-    localStorage.setItem('chamber_allocations_v2', JSON.stringify(allocations));
-    localStorage.setItem('chamber_expenses_v2', JSON.stringify(expenses));
-  }, [incomes, allocations, expenses]);
+    if (isInitialized) {
+      localStorage.setItem('chamber_incomes_v2', JSON.stringify(incomes));
+      localStorage.setItem('chamber_allocations_v2', JSON.stringify(allocations));
+      localStorage.setItem('chamber_expenses_v2', JSON.stringify(expenses));
+    }
+  }, [incomes, allocations, expenses, isInitialized]);
 
   const addIncome = (income: Omit<Income, 'id'>) => {
     setIncomes([...incomes, { ...income, id: Math.random().toString(36).substr(2, 9) }]);
@@ -109,10 +116,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const memberSummaries = MEMBERS.map(member => {
     let allocated = 0;
     if (member.id === 'GM') {
-      // GM's personal pot is everything he didn't give away
       allocated = totalIncome - totalDistributedByGM;
     } else {
-      // Others' pots are what GM gave them
       allocated = allocations
         .filter(a => a.memberId === member.id)
         .reduce((acc, curr) => acc + curr.amount, 0);
