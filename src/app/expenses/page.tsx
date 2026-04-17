@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useFinance, MemberId } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -28,9 +28,13 @@ function ExpensesContent() {
   const [memberId, setMemberId] = useState<MemberId | ''>('');
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    setDate(format(new Date(), 'yyyy-MM-dd'));
+  }, []);
 
   const handleAiCategorize = async () => {
     if (!notes) {

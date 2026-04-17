@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useFinance, MemberId } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -21,7 +21,11 @@ function MembersContent() {
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [memberId, setMemberId] = useState<Exclude<MemberId, 'GM'> | ''>('');
-  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [date, setDate] = useState('');
+
+  useEffect(() => {
+    setDate(format(new Date(), 'yyyy-MM-dd'));
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
