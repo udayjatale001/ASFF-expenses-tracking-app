@@ -19,7 +19,8 @@ import {
   History,
   User,
   ArrowRight,
-  FileText
+  FileText,
+  Share2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -67,7 +68,7 @@ function ReportsContent() {
 
   const memberExpenses = useMemo(() => {
     if (!selectedMember) return [];
-    // Filter and sort ASC (oldest first)
+    // Filter and sort ASC (oldest first - 1st date to last date)
     return expenses
       .filter(e => e.memberId === selectedMember)
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -197,21 +198,40 @@ function ReportsContent() {
           <CardDescription>Click a member to see their simplified sequence list of expenses for export/print.</CardDescription>
         </CardHeader>
         <CardContent className="p-6">
-          <div className="flex flex-wrap gap-2 mb-8">
-            {['GM', 'SYT', 'GKT', 'YKT'].map((id) => (
-              <Button
-                key={id}
-                variant={selectedMember === id ? 'default' : 'outline'}
-                onClick={() => setSelectedMember(id as MemberId)}
-                className={`px-8 py-6 rounded-xl font-bold text-lg transition-all ${
-                  selectedMember === id 
-                  ? 'bg-primary shadow-lg scale-105' 
-                  : 'hover:border-primary hover:text-primary'
-                }`}
-              >
-                {id}
-              </Button>
-            ))}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+            <div className="flex flex-wrap gap-2">
+              {['GM', 'SYT', 'GKT', 'YKT'].map((id) => (
+                <Button
+                  key={id}
+                  variant={selectedMember === id ? 'default' : 'outline'}
+                  onClick={() => setSelectedMember(id as MemberId)}
+                  className={`px-8 py-6 rounded-xl font-bold text-lg transition-all ${
+                    selectedMember === id 
+                    ? 'bg-primary shadow-lg scale-105' 
+                    : 'hover:border-primary hover:text-primary'
+                  }`}
+                >
+                  {id}
+                </Button>
+              ))}
+            </div>
+            
+            {selectedMember && (
+              <div className="flex gap-2 animate-in fade-in slide-in-from-right-2 duration-300">
+                <Button 
+                  onClick={handleExportPDF} 
+                  className="bg-secondary hover:bg-secondary/90 text-primary font-bold gap-2"
+                >
+                  <FileText className="w-4 h-4" /> Export PDF
+                </Button>
+                <Button 
+                  onClick={handlePrint} 
+                  className="bg-primary hover:bg-primary/90 text-white font-bold gap-2"
+                >
+                  <Printer className="w-4 h-4" /> Print List
+                </Button>
+              </div>
+            )}
           </div>
 
           {selectedMember ? (
