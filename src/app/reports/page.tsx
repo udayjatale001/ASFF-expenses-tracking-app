@@ -67,9 +67,10 @@ function ReportsContent() {
 
   const memberExpenses = useMemo(() => {
     if (!selectedMember) return [];
+    // Filter and sort ASC (oldest first)
     return expenses
       .filter(e => e.memberId === selectedMember)
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [selectedMember, expenses]);
 
   if (!isMounted) return null;
