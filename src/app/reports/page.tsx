@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useFinance, MemberId } from '@/hooks/use-finance';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,14 +12,14 @@ import {
   Printer, 
   BarChart3, 
   FileSpreadsheet, 
-  FileJson, 
   TrendingUp, 
   TrendingDown, 
   Wallet, 
   HandCoins,
   History,
   User,
-  ArrowRight
+  ArrowRight,
+  FileText
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -28,12 +28,41 @@ function ReportsContent() {
   const { totalIncome, totalSpent, totalRemaining, totalDistributedByGM, memberSummaries, expenses } = useFinance();
   const { toast } = useToast();
   const [selectedMember, setSelectedMember] = useState<MemberId | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
 
-  const handleExport = (type: string) => {
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const handlePrint = () => {
+    if (!selectedMember) {
+      toast({
+        title: "No Member Selected",
+        description: "Please select a member first to print their specific report.",
+        variant: "destructive"
+      });
+      return;
+    }
+    window.print();
+  };
+
+  const handleExportPDF = () => {
+    if (!selectedMember) {
+      toast({
+        title: "No Member Selected",
+        description: "Please select a member first to export their PDF report.",
+        variant: "destructive"
+      });
+      return;
+    }
     toast({
-      title: "Export Started",
-      description: `Preparing chamber financial report as ${type}...`,
+      title: "Generating PDF",
+      description: `Preparing simple sequence report for ${selectedMember}...`,
     });
+    // Triggers print dialog which allows "Save as PDF"
+    setTimeout(() => {
+      window.print();
+    }, 500);
   };
 
   const memberExpenses = useMemo(() => {
@@ -43,29 +72,92 @@ function ReportsContent() {
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [selectedMember, expenses]);
 
+  if (!isMounted) return null;
+
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-20">
-      {/* Header */}
+      {/* Print-Only Simple Sequence Report (Hidden on UI) */}
+      <div className="hidden print:block font-sans text-black p-8 bg-white min-h-screen">
+        <div className="text-center border-b-4 border-black pb-6 mb-8">
+          <h1 className="text-3xl font-bold uppercase tracking-widest">Expense Report</h1>
+          <p className="text-lg font-medium mt-2">Anand Sagar Cooling & Ripening Chamber</p>
+        </div>
+        
+        {selectedMember ? (
+          <div className="space-y-10">
+            <div className="flex justify-between items-end border-b pb-2">
+              <h2 className="text-2xl font-bold">MEMBER: <span className="underline">{selectedMember}</span></h2>
+              <p className="text-sm font-bold">Date Generated: {new Date().toLocaleDateString()}</p>
+            </div>
+
+            <div className="space-y-12">
+              {memberExpenses.map((e) => (
+                <div key={e.id} className="border-l-4 border-black pl-6 py-2">
+                  <p className="text-sm font-bold text-gray-600 mb-1">{e.date}</p>
+                  <p className="text-md font-black uppercase mb-1 tracking-tight">{e.memberId}</p>
+                  <p className="text-xl font-bold uppercase leading-tight mb-2">
+                    {e.notes || 'NO DESCRIPTION PROVIDED'}
+                  </p>
+                  <p className="text-2xl font-black">
+                    ₹{e.amount.toLocaleString()}
+                  </p>
+                </div>
+              ))}
+              {memberExpenses.length === 0 && (
+                <p className="text-center italic py-20 text-xl border-2 border-dashed border-gray-300">
+                  No expense records found for this member.
+                </p>
+              )}
+            </div>
+
+            <div className="pt-20 mt-auto">
+              <div className="flex justify-between items-center">
+                <div className="text-sm">
+                  <p className="font-bold">Total Expenses for {selectedMember}:</p>
+                  <p className="text-2xl font-black">₹{memberExpenses.reduce((acc, curr) => acc + curr.amount, 0).toLocaleString()}</p>
+                </div>
+                <div className="text-center">
+                  <div className="w-48 border-b-2 border-black mb-2"></div>
+                  <p className="text-xs font-bold uppercase">Authorized Signature</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="text-center py-20">
+            <p className="text-xl font-bold">Please select a member on the dashboard to generate a valid print report.</p>
+          </div>
+        )}
+      </div>
+
+      {/* Header UI - Hidden on Print */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl shadow-lg border-l-4 border-primary no-print">
         <div>
           <h2 className="text-2xl font-headline font-bold text-primary">Chamber Financial Report</h2>
           <p className="text-muted-foreground text-sm">Overview of collections, distributions, and balances.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="gap-2" onClick={() => handleExport('PDF')}>
-            <Download className="w-4 h-4" /> PDF
+        <div className="flex flex-wrap gap-2">
+          <Button 
+            variant="outline" 
+            className="gap-2 border-secondary text-primary hover:bg-secondary/10" 
+            onClick={handleExportPDF}
+            disabled={!selectedMember}
+          >
+            <FileText className="w-4 h-4" /> Export PDF
           </Button>
-          <Button variant="outline" className="gap-2" onClick={() => handleExport('Excel')}>
-            <FileSpreadsheet className="w-4 h-4" /> Excel
-          </Button>
-          <Button className="bg-primary gap-2" onClick={() => window.print()}>
-            <Printer className="w-4 h-4" /> Print
+          <Button 
+            variant="outline" 
+            className="gap-2 border-primary text-primary hover:bg-primary/5" 
+            onClick={handlePrint}
+            disabled={!selectedMember}
+          >
+            <Printer className="w-4 h-4" /> Print Report
           </Button>
         </div>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Summary Cards - Hidden on Print */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
         <ReportSummaryCard 
           title="Trader Collections" 
           amount={totalIncome} 
@@ -94,14 +186,14 @@ function ReportsContent() {
         />
       </div>
 
-      {/* Simplified Expense Review Section */}
+      {/* Simplified Expense Review Section - Hidden on Print */}
       <Card className="border-none shadow-xl bg-white no-print">
         <CardHeader className="border-b bg-slate-50/50">
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-primary" />
             <CardTitle className="font-headline font-bold text-xl text-primary">Quick Expense Review</CardTitle>
           </div>
-          <CardDescription>Click a member to see their simplified sequence list of expenses.</CardDescription>
+          <CardDescription>Click a member to see their simplified sequence list of expenses for export/print.</CardDescription>
         </CardHeader>
         <CardContent className="p-6">
           <div className="flex flex-wrap gap-2 mb-8">
@@ -123,22 +215,27 @@ function ReportsContent() {
 
           {selectedMember ? (
             <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-300">
-              <div className="flex items-center gap-2 pb-4 border-b border-dashed">
-                <ArrowRight className="w-4 h-4 text-secondary" />
-                <h3 className="font-headline font-bold text-lg">Detailed Sequence for {selectedMember}</h3>
+              <div className="flex items-center justify-between pb-4 border-b border-dashed">
+                <div className="flex items-center gap-2">
+                  <ArrowRight className="w-4 h-4 text-secondary" />
+                  <h3 className="font-headline font-bold text-lg">Detailed Sequence for {selectedMember}</h3>
+                </div>
+                <div className="text-xs font-bold text-muted-foreground uppercase bg-slate-100 px-2 py-1 rounded">
+                  {memberExpenses.length} Transactions
+                </div>
               </div>
               
               <ScrollArea className="h-[500px] pr-4">
                 <div className="space-y-8">
                   {memberExpenses.map((e) => (
-                    <div key={e.id} className="group">
-                      <div className="text-sm font-bold text-muted-foreground mb-1">
+                    <div key={e.id} className="group border-l-2 border-slate-100 pl-4 hover:border-primary transition-colors">
+                      <div className="text-xs font-bold text-muted-foreground mb-1">
                         {e.date}
                       </div>
-                      <div className="text-base font-bold text-primary mb-1 uppercase tracking-wider">
+                      <div className="text-sm font-bold text-primary mb-1 uppercase tracking-wider">
                         {e.memberId}
                       </div>
-                      <div className="flex justify-between items-baseline border-b pb-2 group-last:border-none">
+                      <div className="flex justify-between items-baseline border-b pb-2 group-last:border-none border-slate-50">
                         <span className="text-lg font-bold text-slate-800 uppercase">
                           {e.notes || 'UNSPECIFIED'}
                         </span>
@@ -165,8 +262,8 @@ function ReportsContent() {
         </CardContent>
       </Card>
 
-      {/* Member Performance Table (Printable) */}
-      <Card className="border-none shadow-lg print:shadow-none print:border overflow-hidden">
+      {/* Member Performance Table (Printable) - Hidden on Export Simple View */}
+      <Card className="border-none shadow-lg print:hidden overflow-hidden no-print">
         <CardHeader className="bg-slate-50 rounded-t-xl border-b">
           <CardTitle className="font-headline font-bold text-xl">Member Performance Summary</CardTitle>
           <CardDescription>Individual pot sizes (managed by GM) vs actual expenses.</CardDescription>
